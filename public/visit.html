@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Welcome</title>
+
+  <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      background: #f5f7fb;
+
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "SF Pro Display",
+        "Segoe UI",
+        Arial,
+        sans-serif;
+
+      color: #111827;
+    }
+
+    .card {
+      width: 390px;
+      max-width: calc(100% - 30px);
+
+      background: white;
+
+      padding: 38px 32px;
+
+      border-radius: 24px;
+
+      box-shadow:
+        0 20px 50px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      text-align: center;
+
+      font-size: 28px;
+    }
+
+    .subtitle {
+      text-align: center;
+
+      color: #6b7280;
+
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+
+      margin-bottom: 8px;
+
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+
+      padding: 14px 16px;
+
+      margin-bottom: 18px;
+
+      border: 1px solid #e5e7eb;
+
+      border-radius: 12px;
+
+      outline: none;
+
+      font-size: 15px;
+    }
+
+    input:focus {
+      border-color: #111827;
+    }
+
+    button {
+      width: 100%;
+
+      padding: 15px;
+
+      border: none;
+
+      border-radius: 13px;
+
+      background: #111827;
+
+      color: white;
+
+      font-size: 16px;
+      font-weight: 600;
+
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #status {
+      text-align: center;
+
+      margin-top: 16px;
+
+      color: #6b7280;
+
+      font-size: 14px;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <h1>Welcome</h1>
+
+    <div class="subtitle">
+      กรุณากรอกข้อมูลก่อนเริ่มเกม
+    </div>
+
+    <form id="registerForm">
+
+      <label>
+        Name
+      </label>
+
+      <input
+        id="name"
+        type="text"
+        placeholder="name"
+        required
+      >
+
+      <label>
+        Phone
+      </label>
+
+      <input
+        id="phone"
+        type="tel"
+        placeholder=""
+        required
+      >
+
+      <button id="startButton" type="submit">
+        Submit
+      </button>
+
+    </form>
+
+    <div id="status"></div>
+
+  </div>
+
+
+  <script>
+
+    const form =
+      document.getElementById("registerForm");
+
+    const button =
+      document.getElementById("startButton");
+
+    const status =
+      document.getElementById("status");
+
+
+    form.addEventListener("submit", async (event) => {
+
+      event.preventDefault();
+
+      const name =
+        document.getElementById("name").value.trim();
+
+      const phone =
+        document.getElementById("phone").value.trim();
+
+
+      if (!name || !phone) {
+
+        status.textContent =
+          "กรุณากรอกข้อมูลให้ครบ";
+
+        return;
+      }
+
+
+      button.disabled = true;
+
+      button.textContent =
+        "กำลังบันทึก...";
+
+
+      try {
+
+        const response = await fetch(
+          "/api/register",
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+              name,
+              phone
+            })
+          }
+        );
+
+
+        const data =
+          await response.json();
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.error || "เกิดข้อผิดพลาด"
+          );
+
+        }
+
+
+        // เก็บ ID ของ visitor
+        localStorage.setItem(
+          "visitorId",
+          data.visitorId
+        );
+
+
+        // ขอ GPS
+        if ("geolocation" in navigator) {
+
+          navigator.geolocation.getCurrentPosition(
+
+            async (position) => {
+
+              await fetch(
+                "/api/location",
+                {
+                  method: "POST",
+
+                  headers: {
+                    "Content-Type":
+                      "application/json"
+                  },
+
+                  body: JSON.stringify({
+
+                    visitorId:
+                      data.visitorId,
+
+                    latitude:
+                      position.coords.latitude,
+
+                    longitude:
+                      position.coords.longitude
+
+                  })
+                }
+              );
+
+              status.textContent =
+                "✓ ยืนยันแล้ว";
+
+              button.textContent =
+                "ยืนยันแล้ว";
+
+            },
+
+            () => {
+
+              status.textContent =
+                "✓ ยืนยันแล้ว";
+
+              button.textContent =
+                "ยืนยันแล้ว";
+
+            }
+
+          );
+
+        } else {
+
+          status.textContent =
+            "✓ ยืนยันแล้ว";
+
+          button.textContent =
+            "ยืนยันแล้ว";
+
+        }
+
+
+      } catch (error) {
+
+        console.error(error);
+
+        status.textContent =
+          error.message;
+
+        button.disabled = false;
+
+        button.textContent =
+          "กดเพื่อเริ่ม";
+
+      }
+
+    });
+
+  </script>
+
+</body>
+
+</html>
